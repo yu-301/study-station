@@ -20,6 +20,7 @@
       <button data-view="plan"><span class="ico" aria-hidden="true">🗓️</span><span class="lbl">讀書計畫</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="calendar"><span class="ico" aria-hidden="true">📅</span><span class="lbl">學習月曆</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="wrong"><span class="ico" aria-hidden="true">📒</span><span class="lbl">錯題本</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="feynman"><span class="ico" aria-hidden="true">🧑‍🎓</span><span class="lbl">費曼學習</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="game"><span class="ico" aria-hidden="true">🏆</span><span class="lbl">每週挑戰</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="dex"><span class="ico" aria-hidden="true">🐻</span><span class="lbl">熊圖鑑</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="stats"><span class="ico" aria-hidden="true">📊</span><span class="lbl">數據統計</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
@@ -208,6 +209,34 @@
         <div id="nbOut" class="nbout"></div>
         <div id="nbItems"></div>
       </div>
+    </section>
+
+    <section id="view-feynman" class="view narrow" hidden>
+      <h2>費曼學習</h2>
+      <p class="soon">「能用簡單的話教會別人，才是真的懂。」選一個概念，用自己的話講給 AI 學弟聽；他聽不懂的地方會一直追問。講完按「結束並看回饋」，助教會告訴你哪裡講對、哪裡講錯、漏了什麼。</p>
+      <div class="panel" id="fySetup">
+        <div class="row">
+          <input id="fyTopic" class="grow" placeholder="想解釋的概念，例如：TCP 三向交握、Round Robin 排程" aria-label="想解釋的概念">
+          <select id="fySub" aria-label="對照範圍"></select>
+          <button id="fyStart" class="primary">開始</button>
+        </div>
+        <p class="soon small">有上傳文件時，回饋只根據文件判斷並附出處；沒有文件也能練，但 AI 是用自己的知識判斷，可能有誤。文件在右下角「AI」→「文件問答」上傳。</p>
+      </div>
+      <div class="panel" id="fyChat" hidden>
+        <h3 id="fyTitle"></h3>
+        <p id="fyMode" class="soon small"></p>
+        <div id="fyMsgs" role="log" aria-live="polite"></div>
+        <textarea id="fyIn" rows="3" placeholder="用自己的話解釋，Enter 送出，Shift+Enter 換行"></textarea>
+        <div class="row">
+          <button id="fySend" class="primary">送出</button>
+          <button id="fyEnd">結束並看回饋</button>
+          <button id="fyQuit">放棄</button>
+          <span id="fyTurn" class="soon small"></span>
+        </div>
+      </div>
+      <div id="fyResult" aria-live="polite"></div>
+      <h3>最近的練習</h3>
+      <ul id="fyHist" class="list tight"></ul>
     </section>
 
     <section id="view-plan" class="view narrow" hidden>
@@ -510,6 +539,7 @@
       ['ai', 'openPanel'],          // 右下角 AI 面板：聊天
       ['rag', 'askQA'],             // 右下角 AI 面板：文件問答（BM25 檢索）+ 出題練習
       ['wrong', 'nbRender'],        // 錯題本、文件分科目、弱點複習
+      ['feynman', 'renderFeynman'], // 費曼學習：講給 AI 學弟聽，助教給回饋
       ['music', 'recommend'],       // 音樂 AI
       ['stats', 'renderStats'],     // 數據統計 + AI 分析
       ['home', 'renderHome'],       // 今日總覽

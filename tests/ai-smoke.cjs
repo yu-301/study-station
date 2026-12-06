@@ -25,6 +25,9 @@ const reply = (content, extra = {}) => ({ choices: [{ message: { role: 'assistan
 function fakeGroq(body) {
   const sys = body.messages[0].content, last = body.messages[body.messages.length - 1], user = String(last.content || '');
   calls.push({ sys: sys.slice(0, 40), body });
+  if (/扮演一個剛上大學/.test(sys)) return reply('喔喔！那如果封包掉了會怎樣？');
+  if (/根據【資料片段】檢查/.test(sys)) return reply(JSON.stringify({ score: 4, summary: '大致正確。', good: ['步驟順序講對了'], wrong: [{ said: '兩次交握', fix: '是三次', ref: '[1]' }], missing: [{ point: 'UDP 不建立連線', ref: '[1]' }], next: '再講講為什麼要三次' }));
+  if (/沒有」可以對照的文件/.test(sys)) return reply('評分如下：' + JSON.stringify({ score: 9, summary: '講得不錯。', good: ['舉例清楚'], wrong: [], missing: [{ point: '時間複雜度', ref: '[3]' }], next: '補充複雜度' }));
   if (/文件問答助理/.test(sys)) return reply('根據文件，TCP 使用三向交握建立連線 [1]。');
   if (/出題老師/.test(sys)) return reply(JSON.stringify({ questions: [0, 1, 2, 3, 4].map(i => ({ q: `第 ${i + 1} 題：TCP 建立連線要幾次交握？`, options: ['一次', '兩次', '三次', '四次'], answer: 2, explain: '三向交握 [1]' })) }));
   if (/課程資料整理助手/.test(sys)) { const map = {}; (user.match(/《[^》]+》/g) || []).forEach(n => { map[n.slice(1, -1)] = /net/.test(n) ? '計算機網路' : '作業系統'; }); return reply(JSON.stringify({ map })); }
@@ -166,6 +169,32 @@ function seed() {
     return (await page.evaluate(() => JSON.parse(localStorage.getItem('studyhub.v1')).wrong || [])).map(w => `${w.sub}｜${w.q.slice(0, 12)}`).join('；') || (() => { throw new Error('錯題沒有被記錄'); })();
   });
   await page.click('#closeChat');
+
+  await step('費曼學習（對照文件）：學弟追問用到文件、回饋附出處、存進紀錄', async () => {
+    await nav('feynman');
+    const opts = await page.$$eval('#fySub option', o => o.map(x => x.value)); if (!opts.includes('') || !opts.includes('__none')) throw new Error('對照範圍選單不對：' + opts);
+    await page.fill('#fyTopic', 'TCP 三向交握'); await page.click('#fyStart');
+    const mode = await page.textContent('#fyMode'); if (!/對照文件.*net-notes/.test(mode)) throw new Error('模式不對：' + mode);
+    const n0 = calls.length; await page.fill('#fyIn', '短'); await page.press('#fyIn', 'Enter'); await page.waitForTimeout(200);
+    if (calls.length !== n0) throw new Error('太短的解釋不該呼叫 AI');
+    await page.fill('#fyIn', '就是建立連線要兩次交握，先送 SYN 再回 ACK'); await page.press('#fyIn', 'Enter');
+    await text('#fyMsgs', /封包掉了/);
+    if (!/【資料片段】（只給你參考/.test(calls[calls.length - 1].body.messages[0].content)) throw new Error('追問沒有帶文件段落');
+    await page.click('#fyEnd'); const r = await text('#fyResult', /講錯的/);
+    if (!/\[1\]/.test(r) || !/參考段落/.test(r)) throw new Error('回饋沒有出處：' + r.slice(0, 100));
+    if (!/TCP 三向交握/.test(await page.textContent('#fyHist'))) throw new Error('沒有存進紀錄');
+    return r.slice(0, 50);
+  });
+  await step('費曼學習（不對照文件）：清楚標示可能有誤、不送文件、不顯示出處、分數拉回 1~5', async () => {
+    await page.selectOption('#fySub', '__none'); await page.fill('#fyTopic', '快速排序'); await page.click('#fyStart');
+    if (!/不對照文件/.test(await page.textContent('#fyMode'))) throw new Error('模式標示不對');
+    await page.fill('#fyIn', '選一個 pivot，比它小的放左邊，大的放右邊，再遞迴'); await page.press('#fyIn', 'Enter'); await text('#fyMsgs', /封包掉了/);
+    if (/【資料片段】（只給你參考/.test(calls[calls.length - 1].body.messages[0].content)) throw new Error('不對照文件卻送了段落');
+    await page.click('#fyEnd'); const r = await text('#fyResult', /可能有誤/);
+    if (/\[3\]/.test(r)) throw new Error('不對照文件卻顯示出處');
+    if (!/★★★★★/.test(r) || /☆/.test(r.split('助教回饋')[1].slice(0, 8))) throw new Error('分數沒有拉回 5：' + r.slice(0, 30));
+    return 'ok';
+  });
 
   await step('錯題本：AI 弱點複習（含 ```json 圍欄）', async () => { await nav('wrong'); await page.click('#nbReview'); return text('#nbOut', /三向交握/); });
   await step('錯題本：變化題答錯也收進來', async () => { const o = await page.$$('#nbOut .opt'); for (const b of o) { if (!/SYN-ACK/.test(await b.textContent())) { await b.click(); break; } } return text('#nbOut', /已收進錯題本/); });

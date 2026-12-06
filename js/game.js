@@ -200,8 +200,4 @@ $('#gRepoSave').onclick = async () => {
 $('#gReload').onclick = async () => { poolP = loadPool(true); await poolP; gameMsg = `圖庫已更新：共 ${pool.length} 張`; sync(); };
 document.addEventListener('pomodoro-end', e => { if (e.detail.mode === 'focus') sync(true); });
 renderGame(); sync(false);
-// 週日或週一：每週提示一次，提醒去看 AI 週報與下週目標
-(() => {
-    const d = new Date().getDay(), g = gm(), k = mondayKey();
-    if ((d === 0 || d === 1) && g.hint !== k) { g.hint = k; save(); setTimeout(() => bearToast('📊 新的一週：到「每週挑戰」按「🎯 目標 AI」，看週報、決定下週目標'), 1500); }
-})();
+// （原本週日、週一會提示去按「目標 AI」；現在每週週報（report.js）會自動產生並提醒，所以拿掉，避免同時跳兩個提示）

@@ -1707,3 +1707,36 @@ a.song:focus-visible {
   border-radius: 50%;
   background: #e0675a
 }
+
+/* ===== 費曼學習 ===== */
+#fyMsgs {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  max-height: 420px;
+  overflow: auto;
+  margin: .5rem 0
+}
+
+#fyMsgs>div {
+  max-width: 85%;
+  padding: .5rem .75rem;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  word-break: break-word
+}
+
+#fyIn {
+  width: 100%;
+  resize: vertical
+}
+
+.fyres h4 {
+  margin: .9rem 0 .3rem
+}
+
+.fyres ul {
+  margin: 0;
+  padding-left: 1.3rem;
+  line-height: 1.7
+}

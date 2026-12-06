@@ -12,19 +12,26 @@
 <body>
   <aside class="side">
     <h1>學習儀表板</h1>
-    <nav id="nav">
-      <button data-view="home" class="on">今日總覽</button>
-      <button data-view="calendar">學習月曆</button>
-      <button data-view="game">每週挑戰</button>
-      <button data-view="dex">熊圖鑑</button>
-      <button data-view="plan">讀書計畫</button>
-      <button data-view="wrong">錯題本</button>
-      <button data-view="timer">專注番茄鐘</button>
-      <button data-view="todo">待辦事項</button>
-      <button data-view="workout">運動紀錄</button>
-      <button data-view="money">生活記帳</button>
-      <button data-view="stats">數據統計</button>
+    <!-- 側邊欄：順序和隱藏設定由 js/nav.js 管理（存在 db.settings.nav，會跟著備份）。新增頁面時在這裡加一顆按鈕即可 -->
+    <nav id="nav" aria-label="功能選單">
+      <button data-view="home" class="on"><span class="ico" aria-hidden="true">🏠</span><span class="lbl">今日總覽</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="timer"><span class="ico" aria-hidden="true">🍅</span><span class="lbl">專注番茄鐘</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="todo"><span class="ico" aria-hidden="true">✅</span><span class="lbl">待辦事項</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="plan"><span class="ico" aria-hidden="true">🗓️</span><span class="lbl">讀書計畫</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="calendar"><span class="ico" aria-hidden="true">📅</span><span class="lbl">學習月曆</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="wrong"><span class="ico" aria-hidden="true">📒</span><span class="lbl">錯題本</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="game"><span class="ico" aria-hidden="true">🏆</span><span class="lbl">每週挑戰</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="dex"><span class="ico" aria-hidden="true">🐻</span><span class="lbl">熊圖鑑</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="stats"><span class="ico" aria-hidden="true">📊</span><span class="lbl">數據統計</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="report"><span class="ico" aria-hidden="true">📰</span><span class="lbl">每週週報</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="workout"><span class="ico" aria-hidden="true">🏃</span><span class="lbl">運動紀錄</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="money"><span class="ico" aria-hidden="true">💰</span><span class="lbl">生活記帳</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
     </nav>
+    <div class="navtools">
+      <button id="navEdit" title="拖曳調整順序、點一下隱藏不常用的功能">✎ 自訂側邊欄</button>
+      <button id="navReset" hidden>恢復預設</button>
+    </div>
+    <p id="navHint" class="navhint" hidden>按住右邊的 ⠿ 拖曳排序；點一下項目＝隱藏／顯示。完成後按「✓ 完成」。</p>
     <p class="status"><span class="dot"></span><span id="status">讀取中…</span></p>
     <div class="backup">
       <button id="exportBtn" title="把所有資料下載成一個 .json 檔">匯出備份</button>
@@ -346,6 +353,17 @@
       <div id="sOut" class="aiout" aria-live="polite"></div>
     </section>
 
+    <section id="view-report" class="view narrow" hidden>
+      <h2>每週週報</h2>
+      <p class="soon">每週第一次打開網站時，會自動整理上一週（週一到週日）：數字由程式從你的紀錄計算，再交給 AI 寫總結、建議本週目標。沒有設定 Key 時只會有數字，之後可以補上 AI 分析。</p>
+      <div class="row">
+        <select id="rpWeek" aria-label="選擇週次"></select>
+        <button id="rpGen">產生上週週報</button>
+        <span id="rpNote" class="soon" aria-live="polite"></span>
+      </div>
+      <div id="rpBody"></div>
+    </section>
+
     <section id="view-money" class="view narrow" hidden>
       <h2>生活記帳</h2>
       <div class="row">
@@ -410,7 +428,7 @@
       <textarea id="customPrompt" hidden rows="3" placeholder="輸入你想要的角色設定（System Prompt），例如：你是一位溫柔的學姊…"></textarea>
       <div id="msgs" role="log" aria-live="polite"></div>
       <div class="send">
-        <textarea id="chatIn" rows="2" placeholder="輸入訊息，Enter 送出，Shift+Enter 換行。可以問天氣或匯率"></textarea>
+        <textarea id="chatIn" rows="2" placeholder="輸入訊息，Enter 送出，Shift+Enter 換行。可以問天氣、匯率，或叫我新增待辦、記帳"></textarea>
         <button id="sendBtn" class="primary">送出</button>
       </div>
     </div>
@@ -467,36 +485,48 @@
     </div>
   </dialog>
 
-  <script>document.write('<script src="app.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="llm.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="tools.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="companion.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="ai.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="rag.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="wrong.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="music.js?t=' + __t + '"><\/script>')</script>
+  <!-- 圖表套件（stats.js 會用到） -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script>document.write('<script src="stats.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="home.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="wheel.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="game.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="track.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="plan.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="dex.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="roam.js?t=' + __t + '"><\/script>')</script>
-  <script>document.write('<script src="backup.js?t=' + __t + '"><\/script>')</script>
   <script>
-      // 缺檔自我檢查：新檔案沒上傳或被快取時，直接告訴你缺哪一個，不用猜 "xxx is not defined"
-      (function () {
-        const need = [['app.js', typeof save], ['llm.js', typeof callLLM], ['tools.js', typeof TOOLS], ['companion.js', typeof checkDeadlines],
-        ['ai.js', typeof openPanel], ['rag.js', typeof askQA], ['wrong.js', typeof nbRender], ['music.js', typeof recommend], ['stats.js', typeof renderStats], ['home.js', typeof renderHome], ['wheel.js', typeof openWheel], ['game.js', typeof renderGame], ['track.js', typeof tkFlush], ['plan.js', typeof renderPlan], ['dex.js', typeof renderDex], ['roam.js', typeof roamRefresh], ['backup.js', typeof exportData]];
-        const miss = need.filter(n => n[1] === 'undefined').map(n => n[0]);
-        if (miss.length) {
-          const d = document.createElement('div'); d.className = 'missing';
-          d.textContent = '⚠ 這些檔案沒有載入成功：' + miss.join('、') + '。請確認它們都在 index.html 同一個資料夾並已上傳，再按 Ctrl+Shift+R 強制重新整理。';
-          document.body.prepend(d);
-        }
-      })();
+    // ===== 載入 js/ 裡的程式 =====
+    // 順序很重要：後面的檔案會用到前面檔案定義的東西（例如幾乎每個檔案都用到 app.js 的 $、db、save）。
+    // 每個檔案後面的名稱，是「這個檔案一定會定義的東西」，用來檢查有沒有載入成功。
+    window.APP_FILES = [
+      ['app', 'save'],              // 資料層、番茄鐘、月曆、待辦、記帳、運動
+      ['nav', 'navApply'],          // 側邊欄：切換頁面、拖曳排序、隱藏
+      ['llm', 'callLLM'],           // 共用 AI 引擎（唯一會呼叫 Groq 的檔案）+ 角色 + Key 設定
+      ['tools', 'TOOLS'],           // AI 可以用的工具：天氣、匯率、自己的待辦／統計／記帳
+      ['companion', 'checkDeadlines'], // 夥伴：鼓勵、待辦到期提醒
+      ['ai', 'openPanel'],          // 右下角 AI 面板：聊天
+      ['rag', 'askQA'],             // 右下角 AI 面板：文件問答（BM25 檢索）+ 出題練習
+      ['wrong', 'nbRender'],        // 錯題本、文件分科目、弱點複習
+      ['music', 'recommend'],       // 音樂 AI
+      ['stats', 'renderStats'],     // 數據統計 + AI 分析
+      ['home', 'renderHome'],       // 今日總覽
+      ['wheel', 'openWheel'],       // 轉盤
+      ['game', 'renderGame'],       // 每週挑戰、抽熊
+      ['track', 'tkFlush'],         // 番茄鐘記到哪個待辦
+      ['plan', 'renderPlan'],       // 目標 AI、讀書計畫 AI
+      ['report', 'renderReport'],   // 每週週報（每週第一次打開時自動產生）
+      ['dex', 'renderDex'],         // 熊圖鑑
+      ['roam', 'roamRefresh'],      // 走動小熊
+      ['backup', 'exportData']      // 匯出／匯入備份
+    ];
+    // 每次載入都加時間戳，避免瀏覽器／GitHub Pages 快取舊版
+    APP_FILES.forEach(([f]) => document.write(`<script src="js/${f}.js?t=${__t}"><\/script>`));
+  </script>
+  <script>
+    // 缺檔自我檢查：新檔案沒上傳或被快取時，直接告訴你缺哪一個，不用猜 "xxx is not defined"
+    (function () {
+      // 用 Function 在全域範圍查 typeof（const / let 宣告的東西不會掛在 window 上，所以不能用 window[name]）
+      const types = Function('return [' + APP_FILES.map(([, n]) => 'typeof ' + n).join(',') + ']')();
+      const miss = APP_FILES.filter((_, i) => types[i] === 'undefined').map(([f]) => 'js/' + f + '.js');
+      if (miss.length) {
+        const d = document.createElement('div'); d.className = 'missing';
+        d.textContent = '⚠ 這些檔案沒有載入成功：' + miss.join('、') + '。請確認 js 資料夾已上傳，再按 Ctrl+Shift+R 強制重新整理。';
+        document.body.prepend(d);
+      }
+    })();
   </script>
 </body>
 

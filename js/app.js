@@ -25,14 +25,7 @@ function save() {
 function day(k) { return db.days[k] || (db.days[k] = { focus: 0, notes: '', mood: 0, tags: [], sessions: [] }); }
 const MOODS = ['', '😞', '😕', '😐', '🙂', '😄']; // 心情 1~5
 
-// ===== 側邊欄切換 =====
-$('#nav').onclick = e => {
-  const v = e.target.dataset.view;
-  if (!v) return;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b === e.target));
-  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'view-' + v);
-  document.dispatchEvent(new CustomEvent('viewchange', { detail: v })); // 統計、總覽頁用來重畫
-};
+// （側邊欄切換頁面、拖曳排序在 nav.js）
 
 // ===== 番茄鐘 =====
 let mode = 'focus', left = 0, endAt = null, tick = null, startedAt = null, milestones = 0;

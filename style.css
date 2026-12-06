@@ -114,6 +114,93 @@ textarea {
   box-shadow: inset 3px 0 0 var(--warm)
 }
 
+/* 側邊欄項目：圖示 + 文字 + 拖曳把手（把手只在編輯模式出現） */
+.side nav button {
+  display: flex;
+  align-items: center;
+  gap: .55rem
+}
+
+.side nav button:not(.on):hover {
+  background: #263341;
+  color: #fff
+}
+
+.side nav .ico {
+  width: 1.3em;
+  text-align: center;
+  flex: none
+}
+
+.side nav .lbl {
+  flex: 1
+}
+
+.side nav .grip {
+  display: none;
+  cursor: grab;
+  touch-action: none;
+  padding: 0 .2rem;
+  color: #93a1ae;
+  font-size: 1.05rem;
+  line-height: 1
+}
+
+.side nav.editing button {
+  outline: 1px dashed #3a4756;
+  outline-offset: -1px
+}
+
+.side nav.editing .grip {
+  display: inline
+}
+
+.side nav.editing button.off {
+  opacity: .4
+}
+
+.side nav.editing button.off .lbl {
+  text-decoration: line-through
+}
+
+.side nav button.dragging {
+  background: #34475b;
+  color: #fff;
+  outline: 2px solid var(--warm);
+  cursor: grabbing
+}
+
+.side nav button.dragging .grip {
+  cursor: grabbing
+}
+
+.navtools {
+  display: flex;
+  gap: .4rem;
+  margin: -.75rem .5rem 0
+}
+
+.side .navtools button {
+  flex: 1;
+  background: none;
+  border: 1px solid #3a4756;
+  color: #93a1ae;
+  font-size: .8rem;
+  padding: .3rem .4rem
+}
+
+.side .navtools button:hover {
+  border-color: var(--warm);
+  color: #fff
+}
+
+.navhint {
+  margin: -.75rem .5rem 0;
+  font-size: .75rem;
+  line-height: 1.5;
+  color: #93a1ae
+}
+
 .status {
   margin: auto .5rem 0;
   font-size: .8rem;
@@ -301,6 +388,15 @@ dialog h3 {
   .side nav {
     flex-direction: row;
     flex-wrap: wrap
+  }
+
+  .navtools,
+  .navhint {
+    margin: 0
+  }
+
+  .side .navtools button {
+    white-space: nowrap
   }
 
   .status {
@@ -1558,4 +1654,56 @@ a.song:focus-visible {
 .nbteach {
   white-space: pre-wrap;
   margin: .3rem 0
+}
+/* ===== 每週週報 ===== */
+.card small {
+  display: block;
+  margin-top: .2rem;
+  font-size: .75rem
+}
+
+.rpbars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: .5rem;
+  height: 160px;
+  margin: .5rem 0 1rem
+}
+
+.rpbar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .25rem;
+  min-height: 0
+}
+
+.rpfill {
+  width: 70%;
+  min-height: 2px;
+  background: var(--accent);
+  border-radius: 6px 6px 2px 2px
+}
+
+#view-report .panel h4 {
+  margin: .9rem 0 .3rem
+}
+
+#view-report .panel ul {
+  margin: 0;
+  padding-left: 1.3rem;
+  line-height: 1.7
+}
+
+/* 側邊欄小紅點：有還沒看過的週報 */
+.side nav button.badge .lbl::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: .4rem;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #e0675a
 }

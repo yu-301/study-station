@@ -81,6 +81,51 @@ function addFocus(min) {
   const today = dkey(new Date());
   return parts.length > 1 ? `（${parts.map(p => `${p.k === today ? '今天' : p.k.slice(5)} ${p.min} 分`).join('、')}）` : '';
 }
+// ===== 補登讀書時段：忘了按番茄鐘、網路斷線時，事後指定「幾點到幾點」=====
+// 和番茄鐘一樣寫進 d.sessions（數據統計的「一天中的專注時段」圖表就是用它畫的）並加到 d.focus（總時長）。
+// 補登的時段會標 manual: true，月曆裡可以刪掉；番茄鐘記的不能刪（避免誤刪）。
+// 規則：結束時間早於開始時間 = 跨過午夜（例如 23:00 到 01:00）；不能補登還沒到的時間；不能和已有的時段重疊（避免重複計算）。
+const hhmm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+function addSession(k, start, end, todoId) { // k：開始那天 'YYYY-MM-DD'；start、end：'HH:MM'
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || isNaN(new Date(k + 'T00:00'))) return { error: `日期格式不對：${k}（要 YYYY-MM-DD）` };
+    if (!TIME_RE.test(start) || !TIME_RE.test(end)) return { error: `時間格式不對：${start} 到 ${end}（要 HH:MM，例如 09:30）` };
+    const [sh, sm] = start.split(':').map(Number), [eh, em] = end.split(':').map(Number);
+    const s = new Date(k + 'T00:00'); s.setHours(sh, sm, 0, 0);
+    const e = new Date(k + 'T00:00'); e.setHours(eh, em, 0, 0);
+    if (e <= s) e.setDate(e.getDate() + 1); // 結束比開始早 → 跨過午夜，算到隔天
+    const min = Math.round((e - s) / 60000);
+    if (min > 720) return { error: `一次最多補登 12 小時（這次是 ${(min / 60).toFixed(1)} 小時），請分成幾段` };
+    if (e.getTime() > Date.now() + 60000) return { error: `${hhmm(e)} 還沒到，不能補登未來的時間` };
+    // 檢查重疊：前一天到後一天的所有時段
+    for (let i = -1; i <= 1; i++) {
+        const x = new Date(s); x.setDate(x.getDate() + i);
+        for (const o of (db.days[dkey(x)] || {}).sessions || []) {
+            const os = o.start, oe = o.start + o.min * 60000;
+            if (os < e.getTime() && s.getTime() < oe) return { error: `和已經記錄的時段 ${dkey(new Date(os)).slice(5)} ${hhmm(os)}–${hhmm(oe)} 重疊，請換個時間或先刪掉那段` };
+        }
+    }
+    const t = todoId ? db.todos.find(x => x.id === Number(todoId)) : null; // 選填：這段時間是在做哪個待辦（讀書計畫的完成度會用到）
+    if (todoId && !t) return { error: '找不到這個待辦，請先用 list_todos 查 id' };
+    const parts = splitFocus(e.getTime(), min); // 跨午夜會切成兩天，各記各的
+    parts.forEach(p => { const d = day(p.k); d.focus += p.min; d.sessions.push({ start: p.start, min: p.min, manual: true, ...(t ? { tid: t.id } : {}) }); });
+    if (t) parts.forEach(p => { const d = day(p.k); d.tasks = d.tasks || {}; d.tasks[t.id] = +((d.tasks[t.id] || 0) + p.min).toFixed(1); t.spent = +((t.spent || 0) + p.min).toFixed(1); });
+    save(); renderCal();
+    document.dispatchEvent(new CustomEvent('focus-changed'));
+    return { ok: true, min, parts: parts.map(p => ({ 日期: p.k, 時段: `${hhmm(p.start)}–${hhmm(p.start + p.min * 60000)}`, 分鐘: p.min })), 待辦: t ? t.text : null, todayTotal: (db.days[dkey(new Date())] || {}).focus || 0 };
+}
+function removeSession(k, i) { // 只能刪補登的時段
+    const d = db.days[k], s = d && d.sessions[i];
+    if (!s || !s.manual) return false;
+    d.sessions.splice(i, 1); d.focus = Math.max(0, d.focus - s.min);
+    if (s.tid) { // 補登時有指定待辦：把記在待辦上的時間也扣回來
+        if (d.tasks && d.tasks[s.tid]) { d.tasks[s.tid] = +Math.max(0, d.tasks[s.tid] - s.min).toFixed(1); if (!d.tasks[s.tid]) delete d.tasks[s.tid]; }
+        const t = db.todos.find(x => x.id === s.tid); if (t && t.spent) t.spent = +Math.max(0, t.spent - s.min).toFixed(1);
+    }
+    save(); renderCal(); document.dispatchEvent(new CustomEvent('focus-changed'));
+    return true;
+}
+
 function finish() {
   const finished = mode;
   stop(); beep();
@@ -211,6 +256,7 @@ $('#grid').onclick = e => {
   dTags = [...(d.tags || [])]; $('#dTagIn').value = ''; paintTags();
   $('#dNotes').value = d.notes || '';
   dMood = d.mood || 0; paintMood();
+  paintSessions(); $('#dsStart').value = $('#dsEnd').value = ''; $('#dsNote').classList.remove('err-text');
   const done = dayTodos(openKey), money = dayMoney(openKey), work = dayWork(openKey);
   $('#dSummary').innerHTML = `<p>完成待辦：${done.length ? done.length + ' 項（' + done.map(t => esc(t.text)).join('、') + '）' : '無'}</p><p>當日花費：${money} 元</p>`
     + `<p>運動：${work.length ? work.map(w => esc(w.type) + ' ' + w.min + ' 分').join('、') : '無'}</p>`;
@@ -224,6 +270,33 @@ $('#dSave').onclick = () => {
   save(); renderCal(); $('#dlg').close();
 };
 $('#dClose').onclick = () => $('#dlg').close();
+// 月曆對話框裡的「讀書時段」：列出這天的時段，補登的可以刪
+function paintSessions() {
+  const ul = $('#dSess'), list = ((db.days[openKey] || {}).sessions || []).map((s, i) => ({ s, i })).sort((a, b) => a.s.start - b.s.start);
+  ul.innerHTML = '';
+  list.forEach(({ s, i }) => {
+    const li = mk('li'), t = s.tid && db.todos.find(x => x.id === s.tid);
+    li.append(mk('span', { className: 'grow' }, `${hhmm(s.start)}–${hhmm(s.start + s.min * 60000)}（${s.min} 分）${t ? '・' + t.text : ''}`), mk('span', { className: 'dt' }, s.manual ? '補登' : '番茄鐘'));
+    if (s.manual) {
+      const del = mk('button', { type: 'button' }, '刪除');
+      del.onclick = () => { if (removeSession(openKey, i)) { $('#dFocus').value = Math.max(0, (+$('#dFocus').value || 0) - s.min); paintSessions(); } };
+      li.append(del);
+    }
+    ul.append(li);
+  });
+  if (!list.length) ul.append(mk('li', { className: 'soon' }, '這天沒有記錄到時段。'));
+}
+$('#dsAdd').onclick = () => {
+  const st = $('#dsStart').value, en = $('#dsEnd').value, note = $('#dsNote');
+  if (!st || !en) { note.textContent = '請填開始和結束時間。'; note.classList.add('err-text'); return; }
+  const r = addSession(openKey, st, en);
+  if (r.error) { note.textContent = '⚠ ' + r.error; note.classList.add('err-text'); return; }
+  const mine = r.parts.filter(p => p.日期 === openKey).reduce((a, p) => a + p.分鐘, 0); // 跨午夜時，只有這天的部分加到這個對話框的時長
+  $('#dFocus').value = (+$('#dFocus').value || 0) + mine;
+  note.classList.remove('err-text');
+  note.textContent = `已補登 ${r.min} 分鐘` + (r.parts.length > 1 ? `（跨午夜：${r.parts.map(p => p.日期.slice(5) + ' ' + p.分鐘 + ' 分').join('、')}）` : '') + '。';
+  $('#dsStart').value = $('#dsEnd').value = ''; paintSessions();
+};
 
 // ===== 待辦事項 =====
 // 當天完成的待辦 = 還留著的 + 已被自動清掉、但文字存在當天紀錄（archive）裡的

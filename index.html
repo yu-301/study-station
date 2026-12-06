@@ -342,7 +342,7 @@
       </div>
       <h3>AI 分析</h3>
       <p class="soon">會把這段期間的專注、支出、運動、心情分數和日記送到 Groq
-        進行分析，只用你本機的資料。「專注時段」只計算用番茄鐘記錄的時間，手動修改的分鐘數不會算進去。相關係數只代表一起變動的程度，不代表因果。</p>
+        進行分析，只用你本機的資料。「專注時段」包含番茄鐘記錄和補登的時段；在月曆直接改分鐘數不會算進去。相關係數只代表一起變動的程度，不代表因果。</p>
       <div class="row">
         <select id="sStyle" aria-label="輸出風格">
           <option value="free">自然敘述</option>
@@ -387,6 +387,16 @@
   <dialog id="dlg">
     <h3 id="dlgTitle"></h3>
     <label>讀書時長（分鐘）<input id="dFocus" type="number" min="0"></label>
+    <div class="field">讀書時段（數據統計的「一天中的專注時段」用這個畫）
+      <ul id="dSess" class="list tight"></ul>
+      <div class="row">
+        <input id="dsStart" type="time" aria-label="補登：開始時間">
+        <span>到</span>
+        <input id="dsEnd" type="time" aria-label="補登：結束時間">
+        <button type="button" id="dsAdd">補登時段</button>
+      </div>
+      <p id="dsNote" class="soon small">忘了按番茄鐘時，在這裡填幾點到幾點，會同時加到讀書時長和時段圖表（立即儲存）。結束比開始早＝跨過午夜。</p>
+    </div>
     <div class="field">重點標籤
       <div id="dTagList" class="taglist"></div>
       <div class="row">
@@ -428,7 +438,7 @@
       <textarea id="customPrompt" hidden rows="3" placeholder="輸入你想要的角色設定（System Prompt），例如：你是一位溫柔的學姊…"></textarea>
       <div id="msgs" role="log" aria-live="polite"></div>
       <div class="send">
-        <textarea id="chatIn" rows="2" placeholder="輸入訊息，Enter 送出，Shift+Enter 換行。可以問天氣、匯率，或叫我新增待辦、記帳"></textarea>
+        <textarea id="chatIn" rows="2" placeholder="輸入訊息，Enter 送出，Shift+Enter 換行。可以問天氣、匯率，或叫我新增待辦、補登讀書時間、記帳"></textarea>
         <button id="sendBtn" class="primary">送出</button>
       </div>
     </div>

@@ -54,7 +54,12 @@ function fakeGroq(body) {
   return reply('你好，我是測試回覆。');
 }
 // 聊天訊息關鍵字 → 模型「應該」呼叫的工具（模擬模型的決定）
+const pad2 = n => String(n).padStart(2, '0'), dkN = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const YDAY = dkN(new Date(Date.now() - 864e5)), TMRW = dkN(new Date(Date.now() + 864e5));
 const TOOL_PLAN = [
+  [/補登重疊/, 'add_study_session', { date: YDAY, start: '20:30', end: '21:00' }],
+  [/補登未來/, 'add_study_session', { date: TMRW, start: '09:00', end: '10:00' }],
+  [/補登/, 'add_study_session', { date: YDAY, start: '09:00', end: '10:30' }],
   [/亂填日期/, 'add_todo', { text: 'x', due: '下週五' }],
   [/天氣/, 'get_weather', { city: '台北' }],
   [/匯率/, 'get_exchange_rate', { from: 'USD', to: 'TWD', amount: 10 }],
@@ -183,6 +188,16 @@ function seed() {
     await step('聊天工具：標成完成', async () => { await chat('把計網作業標成完成', /已完成/); const t = await page.evaluate(() => JSON.parse(localStorage.getItem('studyhub.v1')).todos.find(t => t.id === 1)); if (!t.done) throw new Error('沒有完成'); return 'ok'; });
     await step('聊天工具：列出待辦', () => chat('我還有哪些待辦', /計網作業/));
     await step('聊天工具：讀書統計', () => chat('我這週讀了多久', /總專注|focus/));
+    await step('聊天工具：補登讀書時段 → 總時長 + 時段圖表都有', async () => {
+      const f0 = await page.evaluate(y => db.days[y].focus, YDAY);
+      await chat('幫我補登昨天 9 點到 10 點半', /已補登分鐘/);
+      const r = await page.evaluate(y => ({ f: db.days[y].focus, h: calc([y]).hours, m: db.days[y].sessions.filter(s => s.manual).length }), YDAY);
+      if (r.f !== f0 + 90) throw new Error(`總時長沒加對：${f0} → ${r.f}`);
+      if (Math.round(r.h[9]) !== 60 || Math.round(r.h[10]) !== 30) throw new Error(`時段圖表不對：9 點 ${r.h[9]}、10 點 ${r.h[10]}`);
+      return `總時長 ${f0} → ${r.f} 分，9 點 60 分、10 點 30 分`;
+    });
+    await step('聊天工具：補登和已有時段重疊 → 拒絕', () => chat('補登重疊', /重疊/));
+    await step('聊天工具：補登未來時間 → 拒絕', () => chat('補登未來', /還沒到/));
     await step('聊天工具：記帳', async () => { await chat('幫我記一筆午餐 120', /轉述/); const e = await page.evaluate(() => JSON.parse(localStorage.getItem('studyhub.v1')).expenses.map(e => e.amount)); if (!e.includes(120)) throw new Error('沒有記帳'); return 'ok'; });
   }
 
@@ -209,6 +224,24 @@ function seed() {
       return reloaded.join(' → ');
     });
   }
+
+  await step('月曆：看到時段、手動補登、刪除補登的時段', async () => {
+    if (await page.$('#chat:not([hidden])')) await page.click('#closeChat');
+    await nav('calendar'); await page.click(`.cell[data-k="${YDAY}"]`);
+    const list = await page.textContent('#dSess'); if (!/09:00–10:30.*補登/.test(list)) throw new Error('沒看到補登的時段：' + list);
+    const f0 = +await page.inputValue('#dFocus');
+    await page.fill('#dsStart', '06:00'); await page.fill('#dsEnd', '07:00'); await page.click('#dsAdd');
+    await text('#dsNote', /已補登 60 分鐘/);
+    if (+await page.inputValue('#dFocus') !== f0 + 60) throw new Error('對話框裡的時長沒更新');
+    const rows = await page.$$('#dSess li'); await (await rows[0].$('button')).click(); // 最早的 06:00 那筆
+    if (+await page.inputValue('#dFocus') !== f0) throw new Error('刪除後時長沒扣回');
+    await page.fill('#dsStart', '23:30'); await page.fill('#dsEnd', '23:00'); await page.click('#dsAdd'); // 跨午夜 23.5 小時 → 超過上限
+    await text('#dsNote', /最多補登 12 小時/);
+    const cross = await page.evaluate(() => { const d = new Date(Date.now() - 3 * 864e5), k = dkey(d), r = addSession(k, '23:30', '00:45'); return r.error || r.parts.map(p => p.日期.slice(5) + ' ' + p.時段 + ' ' + p.分鐘).join('｜'); });
+    if (!/23:30–00:00 30｜.*00:00–00:45 45/.test(cross)) throw new Error('跨午夜沒有切成兩天：' + cross);
+    await page.click('#dClose');
+    return `時長 ${f0} → +60 → 刪除後 ${f0}`;
+  });
 
   await page.screenshot({ path: path.join(__dirname, 'last-run.png') });
   console.log('\n' + results.map(r => r.join('  ')).join('\n'));

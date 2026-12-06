@@ -205,6 +205,25 @@ function DATA_TOOLS() {
         },
         {
             def: {
+                name: 'add_study_session', description: '補登一段讀書時間（使用者忘了按番茄鐘、網路斷線時）。會加到那天的總專注時長，也會出現在數據統計的「一天中的專注時段」圖表。只有使用者明確說了幾點到幾點讀書時才使用；只說「讀了 2 小時」沒說時間，要先問幾點開始。',
+                parameters: {
+                    type: 'object', properties: {
+                        date: { type: 'string', description: '開始那天的日期 YYYY-MM-DD；沒說就是今天，「昨天」請依今天日期換算' },
+                        start: { type: 'string', description: '開始時間 HH:MM（24 小時制），例如「晚上 8 點」是 20:00' },
+                        end: { type: 'string', description: '結束時間 HH:MM（24 小時制）；比開始早代表跨過午夜' },
+                        todo_id: { type: 'number', description: '選填：這段時間在做哪個待辦（用 list_todos 查到的 id）；使用者沒提就不要填' }
+                    }, required: ['start', 'end']
+                }
+            },
+            run: a => {
+                const r = addSession(String(a.date || dkey(new Date())), String(a.start || '').trim(), String(a.end || '').trim(), a.todo_id);
+                if (r.error) return r;
+                refresh();
+                return { ok: true, 已補登分鐘: r.min, 時段: r.parts, ...(r.待辦 ? { 記在待辦: r.待辦 } : {}), 今天總專注分鐘: r.todayTotal };
+            }
+        },
+        {
+            def: {
                 name: 'add_expense', description: '幫使用者記一筆支出。只有使用者明確說花了多少錢、要記帳時才使用。',
                 parameters: {
                     type: 'object', properties: {

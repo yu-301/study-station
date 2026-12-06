@@ -30,6 +30,7 @@ function fakeGroq(body) {
   if (/課程資料整理助手/.test(sys)) { const map = {}; (user.match(/《[^》]+》/g) || []).forEach(n => { map[n.slice(1, -1)] = /net/.test(n) ? '計算機網路' : '作業系統'; }); return reply(JSON.stringify({ map })); }
   if (/學習教練/.test(sys)) return reply('```json\n' + JSON.stringify({ weak: [{ concept: '三向交握', why: '把次數記錯', teach: '建立連線時 SYN、SYN-ACK、ACK 三步。', items: ['W1'], variants: [{ q: '第二步送的是？', options: ['SYN', 'SYN-ACK', 'ACK', 'FIN'], answer: 1, explain: '第二步伺服器回 SYN-ACK' }] }] }) + '\n```');
   if (/音樂推薦/.test(sys)) return reply('好的！' + JSON.stringify({ say: '來點 lofi', songs: [{ title: 'lofi hip hop radio', artist: '' }, { title: 'Weightless', artist: 'Marconi Union' }] }));
+  if (/做得好的地方/.test(sys)) return reply(JSON.stringify({ summary: '這週讀了不少，節奏穩定。', good: ['每天都有讀書'], watch: ['週末偏少'], goal: 999, reason: '照近幾週平均微調', tips: ['週六排兩個番茄鐘'] }));
   if (/學習週報教練/.test(sys)) return reply(JSON.stringify({ report: '樣本少，僅供參考。', goal: 999, reason: '測試：故意給超出範圍的數字', tips: ['週三偏弱'] }));
   if (/時間管理教練/.test(sys)) { // 從「空檔」挑格子排 T1，再故意塞一格不合法的
     const slots = [];
@@ -116,7 +117,26 @@ function seed() {
 
   await step('缺檔自我檢查沒有出現', async () => { if (await page.$('.missing')) throw new Error(await page.textContent('.missing')); });
   await step('今日總覽：天氣與匯率（免 Key 來源）', async () => (await text('#hWeather', /20°C/)).slice(0, 30) + '｜' + (await text('#hFx', /TWD/)).slice(0, 30));
-  await step('今日 AI 建議', async () => { await page.click('#hAI'); return text('#hAIout', /帶傘/); });
+  await step('每週週報：開網站後自動產生上一週 + 小紅點', async () => {
+    await page.waitForFunction(() => { const r = JSON.parse(localStorage.getItem('studyhub.v1')).reports || {}; return Object.values(r).some(x => x.ai); }, null, { timeout: 6000 });
+    if (!await page.$('#nav button[data-view="report"].badge')) throw new Error('沒有小紅點');
+    return 'ok';
+  });
+  await step('每週週報：頁面顯示、目標被拉回範圍、套用到本週、看過後小紅點消失', async () => {
+    await nav('report'); const t = await text('#rpBody', /AI 週報/);
+    const g = t.match(/建議本週目標：(\d+) 小時/); if (!g || +g[1] === 999) throw new Error('目標沒有被拉回：' + (g && g[0]));
+    await page.click('#rpBody button.primary'); const goal = await page.evaluate(() => curWeek().w.goal);
+    if (goal !== +g[1]) throw new Error(`套用失敗：${goal}`);
+    if (await page.$('#nav button[data-view="report"].badge')) throw new Error('看過了小紅點還在');
+    return `建議 ${g[1]} 小時，已套用`;
+  });
+  await step('每週週報：沒有 Key 時只產生數字、不會壞掉', async () => {
+    await page.evaluate(() => { delete ai.key; }); await page.click('#rpGen');
+    const t = await text('#rpBody', /只有數字/); await page.evaluate(() => { ai.key = 'gsk_test'; });
+    await page.click('#rpBody button.primary'); await text('#rpBody', /做得好/); // 補上 AI 分析
+    return '補上 AI 分析 OK';
+  });
+  await step('今日 AI 建議', async () => { await nav('home'); await page.click('#hAI'); return text('#hAIout', /帶傘/); });
 
   // 聊天
   await page.click('#fab');

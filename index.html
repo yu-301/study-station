@@ -23,6 +23,7 @@
       <button data-view="game"><span class="ico" aria-hidden="true">🏆</span><span class="lbl">每週挑戰</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="dex"><span class="ico" aria-hidden="true">🐻</span><span class="lbl">熊圖鑑</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="stats"><span class="ico" aria-hidden="true">📊</span><span class="lbl">數據統計</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
+      <button data-view="report"><span class="ico" aria-hidden="true">📰</span><span class="lbl">每週週報</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="workout"><span class="ico" aria-hidden="true">🏃</span><span class="lbl">運動紀錄</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
       <button data-view="money"><span class="ico" aria-hidden="true">💰</span><span class="lbl">生活記帳</span><span class="grip" aria-hidden="true" title="按住拖曳調整順序">⠿</span></button>
     </nav>
@@ -352,6 +353,17 @@
       <div id="sOut" class="aiout" aria-live="polite"></div>
     </section>
 
+    <section id="view-report" class="view narrow" hidden>
+      <h2>每週週報</h2>
+      <p class="soon">每週第一次打開網站時，會自動整理上一週（週一到週日）：數字由程式從你的紀錄計算，再交給 AI 寫總結、建議本週目標。沒有設定 Key 時只會有數字，之後可以補上 AI 分析。</p>
+      <div class="row">
+        <select id="rpWeek" aria-label="選擇週次"></select>
+        <button id="rpGen">產生上週週報</button>
+        <span id="rpNote" class="soon" aria-live="polite"></span>
+      </div>
+      <div id="rpBody"></div>
+    </section>
+
     <section id="view-money" class="view narrow" hidden>
       <h2>生活記帳</h2>
       <div class="row">
@@ -495,6 +507,7 @@
       ['game', 'renderGame'],       // 每週挑戰、抽熊
       ['track', 'tkFlush'],         // 番茄鐘記到哪個待辦
       ['plan', 'renderPlan'],       // 目標 AI、讀書計畫 AI
+      ['report', 'renderReport'],   // 每週週報（每週第一次打開時自動產生）
       ['dex', 'renderDex'],         // 熊圖鑑
       ['roam', 'roamRefresh'],      // 走動小熊
       ['backup', 'exportData']      // 匯出／匯入備份

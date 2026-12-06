@@ -1655,3 +1655,55 @@ a.song:focus-visible {
   white-space: pre-wrap;
   margin: .3rem 0
 }
+/* ===== 每週週報 ===== */
+.card small {
+  display: block;
+  margin-top: .2rem;
+  font-size: .75rem
+}
+
+.rpbars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: .5rem;
+  height: 160px;
+  margin: .5rem 0 1rem
+}
+
+.rpbar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: .25rem;
+  min-height: 0
+}
+
+.rpfill {
+  width: 70%;
+  min-height: 2px;
+  background: var(--accent);
+  border-radius: 6px 6px 2px 2px
+}
+
+#view-report .panel h4 {
+  margin: .9rem 0 .3rem
+}
+
+#view-report .panel ul {
+  margin: 0;
+  padding-left: 1.3rem;
+  line-height: 1.7
+}
+
+/* 側邊欄小紅點：有還沒看過的週報 */
+.side nav button.badge .lbl::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: .4rem;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #e0675a
+}

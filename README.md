@@ -17,6 +17,7 @@
 | 🏆 每週挑戰 | 每週目標、每專注 1 小時抽 1 隻熊、里程碑轉盤 | **目標 AI**：看過去幾週給週報和下週目標（目標超出程式算的合理範圍會被拉回） |
 | 🐻 熊圖鑑 | 全部蒐集過的熊 | — |
 | 📊 數據統計 | 專注、支出、步數、心情圖表 | **AI 分析**：數字由程式先算好，AI 只負責解讀 |
+| 📰 每週週報 | 每週第一次打開網站時，自動整理上一週的專注、目標、熊、待辦、計畫完成度、支出、運動、心情 | **AI 週報**：總結、做得好／要注意、本週建議（可一鍵套用建議目標）；沒有 Key 時只產生數字，之後可補上 |
 | 🏃 運動紀錄 / 💰 生活記帳 | 記錄與每月合計 | — |
 
 右下角 **AI 面板**：
@@ -55,6 +56,7 @@ js/
   home.js         今日總覽
   stats.js        數據統計 + AI 分析
   plan.js         目標 AI、讀書計畫 AI
+  report.js       每週週報（自動產生）
   track.js        番茄鐘時間記到哪個待辦
   game.js / wheel.js / dex.js / roam.js   每週挑戰、轉盤、熊圖鑑、走動小熊
   backup.js       匯出／匯入備份
@@ -68,7 +70,7 @@ tests/
 
 | localStorage key | 內容 |
 |---|---|
-| `studyhub.v1` | 主要資料 `db`：days（每天的專注、心情、日記）、todos、expenses、workouts、game、plan、wrong、settings |
+| `studyhub.v1` | 主要資料 `db`：days（每天的專注、心情、日記）、todos、expenses、workouts、game、plan、wrong、reports、settings |
 | `studyhub.docs` | 上傳的文件（已切段） |
 | `studyhub.ai` | Groq Key、模型、角色設定（Key 不會被匯出） |
 | `studyhub.pool` | 熊圖庫清單的快取 |

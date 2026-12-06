@@ -68,7 +68,7 @@ function renderDayCharts() {
     const k = dayView, today = dkey(new Date());
     $('#sdPick').value = k; $('#sdPick').max = today; $('#sdNext').disabled = k >= today;
     const c = calc([k]), min = (db.days[k] || {}).focus || 0;
-    $('#sdFocusSum').textContent = `（${k === today ? '今天' : k}，共專注 ${min} 分鐘，番茄鐘記錄 ${Math.round(sum(c.hours))} 分鐘）`;
+    $('#sdFocusSum').textContent = `（${k === today ? '今天' : k}，共專注 ${min} 分鐘，其中有記錄時段的 ${Math.round(sum(c.hours))} 分鐘）`;
     drawChart('cHour', {
         type: 'bar', data: { labels: c.hours.map((_, i) => i), datasets: [{ data: c.hours.map(Math.round), backgroundColor: css('--warm') }] },
         options: dayOpt('分鐘', '一天中的時刻（點）')
@@ -171,4 +171,5 @@ $('#sAI').onclick = async () => {
 $('#sTo').value = dkey(new Date()); $('#sFrom').value = dkey(addDays(new Date(), -6));
 $('#sRange').onchange = () => { $('#sCustom').hidden = $('#sRange').value !== 'custom'; renderStats(); };
 $('#sFrom').onchange = $('#sTo').onchange = renderStats;
-document.addEventListener('viewchange', e => { if (e.detail === 'stats') setTimeout(renderStats, 0); }); // 切到統計頁才畫，圖表尺寸才正確
+document.addEventListener('viewchange', e => { if (e.detail === 'stats') setTimeout(renderStats, 0); });
+document.addEventListener('focus-changed', () => { if (!$('#view-stats').hidden) renderStats(); }); // 補登時段後，正在看統計頁就馬上重畫 // 切到統計頁才畫，圖表尺寸才正確

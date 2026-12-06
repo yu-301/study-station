@@ -44,11 +44,11 @@ function chatSystem() {
     const now = new Date();
     return rolePrompt() + '\n\n' + stateLine()
         + `\n今天是 ${dkey(now)}（週${'日一二三四五六'[now.getDay()]}）。`
-        + `\n你可以使用工具：查天氣、查匯率；查詢／新增／完成使用者的待辦；查詢使用者最近的學習統計；幫使用者記帳。`
-        + `規則：1) 只在使用者的問題需要時才呼叫，查到的數字照實轉述，不要自己編造。2) 新增、完成、記帳這類會改資料的工具，只有使用者明確要求時才用；資訊不足（例如沒說金額）就先問，不要猜。3) 做完要用一句話告訴使用者你實際做了什麼。`
+        + `\n你可以使用工具：查天氣、查匯率；查詢／新增／完成使用者的待辦；查詢使用者最近的學習統計；補登讀書時段（忘了按番茄鐘時，指定幾點到幾點）；幫使用者記帳。`
+        + `規則：1) 只在使用者的問題需要時才呼叫，查到的數字照實轉述，不要自己編造。2) 新增、完成、補登、記帳這類會改資料的工具，只有使用者明確要求時才用；資訊不足（例如沒說金額）就先問，不要猜。3) 做完要用一句話告訴使用者你實際做了什麼。`
         + `使用者沒說城市時，預設是「${db.settings.city}」。`;
 }
-const TOOL_LABEL = { get_weather: '查詢天氣', get_exchange_rate: '查詢匯率', add_todo: '新增待辦', list_todos: '查看待辦', complete_todo: '完成待辦', get_study_summary: '查詢學習統計', add_expense: '記帳' };
+const TOOL_LABEL = { get_weather: '查詢天氣', get_exchange_rate: '查詢匯率', add_todo: '新增待辦', list_todos: '查看待辦', complete_todo: '完成待辦', get_study_summary: '查詢學習統計', add_study_session: '補登讀書時段', add_expense: '記帳' };
 // ---- 工具備援 ----
 // function calling 要靠模型自己決定呼叫（有些模型／帳號會不呼叫，或直接拒絕 tools 參數）。
 // 所以模型沒用工具、但問題明顯是天氣或匯率時，由程式依關鍵字代為查詢，再把結果交給模型轉述。

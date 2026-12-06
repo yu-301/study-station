@@ -216,7 +216,12 @@ const NB_REVIEW_SYSTEM = `你是學習教練，用台灣繁體中文。使用者
 answer 是正確選項的索引（0 到 3）。`;
 async function nbRunReview() {
     const out = $('#nbOut'); out.innerHTML = '';
-    if (!nbSub) { out.append(mk('p', { className: 'err-text' }, '請先在上面選一個科目頁籤，弱點複習一次只處理一個科目。')); return; }
+    if (!nbSub) { // 在「全部」頁籤按下：自動切到待複習最多的科目（弱點複習一次只處理一個科目）
+        const c = {}; nbWrongs().filter(q => !q.mastered).forEach(q => { c[nbSubOf(q)] = (c[nbSubOf(q)] || 0) + 1; });
+        const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+        if (!top) { out.append(mk('p', { className: 'soon' }, '沒有待複習的錯題。')); return; }
+        nbSub = top; nbRenderTabs(nbSubjects()); nbRenderItems();
+    }
     if (!ai.key) { openKeyDlg(nbRunReview); return; }
     if (nbBusy) return;
     const pend = nbWrongs().filter(q => nbSubOf(q) === nbSub && !q.mastered).sort((a, b) => b.n - a.n).slice(0, 12), ids = {};

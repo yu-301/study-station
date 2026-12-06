@@ -1,4 +1,4 @@
-// ===== 外部工具：天氣（Open-Meteo）、匯率（open.er-api.com）=====
+// ===== AI 工具：天氣（Open-Meteo）、匯率（open.er-api.com）、自己的待辦／統計／記帳 =====
 // 兩個都不需要使用者另外申請 Key。同一批函式有兩種用法：
 //   1) 「今日總覽」頁直接呼叫     2) 包成 TOOLS 讓聊天 AI 用 function calling 自己決定要不要呼叫
 const WMO = {
@@ -127,5 +127,103 @@ const TOOLS = [
             }
         },
         run: a => rate(a.from, a.to, a.amount)
-    }
+    },
+    ...DATA_TOOLS()
 ];
+
+// ---- 操作自己資料的工具：讓聊天 AI 幫忙新增待辦、查進度、記帳 ----
+// 原則：AI 只負責「聽懂要做什麼、填參數」；檢查格式、真的寫進資料、重畫畫面，全部由程式做。
+// 參數不合法就回 { error }，模型會看到錯誤再跟使用者確認，不會亂寫進去。
+function DATA_TOOLS() {
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const validDate = s => DATE_RE.test(s) && !isNaN(new Date(s + 'T00:00'));
+    const refresh = () => { // 資料改了：重畫相關頁面
+        renderTodos(); renderMoney(); renderCal();
+        if (typeof renderHome === 'function') renderHome();
+        if (typeof tkFillSel === 'function') tkFillSel();
+    };
+    const todoOut = t => ({ id: t.id, 內容: t.text, deadline: t.due || '無', 狀態: t.done ? '已完成' : (dueLabel(t) || '未完成'), ...(t.spent ? { 已花分鐘: Math.round(t.spent) } : {}) });
+    return [
+        {
+            def: {
+                name: 'add_todo', description: '幫使用者新增一件待辦。只有使用者明確要你新增、記下某件要做的事時才使用。',
+                parameters: {
+                    type: 'object', properties: {
+                        text: { type: 'string', description: '待辦內容，簡短' },
+                        due: { type: 'string', description: 'deadline，格式 YYYY-MM-DD；使用者沒說就不要填。「明天」「下週五」請依今天日期換算' }
+                    }, required: ['text']
+                }
+            },
+            run: a => {
+                const text = String(a.text || '').trim().slice(0, 100), due = String(a.due || '').trim();
+                if (!text) return { error: '待辦內容是空的' };
+                if (due && !validDate(due)) return { error: `deadline 格式不對：${due}（要 YYYY-MM-DD）` };
+                const t = { id: Date.now(), text, done: false, doneAt: null, due, nudge: 0 };
+                db.todos.push(t); save(); refresh(); window.checkDeadlines && checkDeadlines();
+                return { ok: true, 已新增: todoOut(t) };
+            }
+        },
+        {
+            def: {
+                name: 'list_todos', description: '列出使用者的待辦（預設只列未完成的，依 deadline 排序）。使用者問還有什麼要做、某件事做了沒、要先做哪個時使用；要把待辦標成完成前也先用這個找 id。',
+                parameters: { type: 'object', properties: { include_done: { type: 'boolean', description: '是否也列出最近完成的，預設 false' } } }
+            },
+            run: a => {
+                const list = db.todos.filter(t => a.include_done || !t.done).sort((x, y) => (x.done - y.done) || (x.due || '9999').localeCompare(y.due || '9999'));
+                return { 今天: dkey(new Date()), 數量: list.length, 待辦: list.slice(0, 30).map(todoOut) };
+            }
+        },
+        {
+            def: {
+                name: 'complete_todo', description: '把一件待辦標成已完成。要先用 list_todos 找到正確的 id；找不到或有好幾個很像的，要先問使用者，不要猜。',
+                parameters: { type: 'object', properties: { id: { type: 'number', description: 'list_todos 回傳的 id' } }, required: ['id'] }
+            },
+            run: a => {
+                const t = db.todos.find(x => x.id === Number(a.id));
+                if (!t) return { error: '找不到這個 id 的待辦，請先用 list_todos 查' };
+                if (t.done) return { ok: true, 備註: '這件本來就是已完成', 待辦: todoOut(t) };
+                t.done = true; t.doneAt = dkey(new Date()); save(); refresh();
+                return { ok: true, 已完成: todoOut(t) };
+            }
+        },
+        {
+            def: {
+                name: 'get_study_summary', description: '查詢使用者最近幾天的學習與生活統計：每日專注分鐘、總專注、完成的待辦、支出、運動、錯題本待複習數。使用者問自己讀了多久、最近表現、花了多少錢時使用。',
+                parameters: { type: 'object', properties: { days: { type: 'number', description: '往回看幾天（含今天），1 到 90，預設 7' } } }
+            },
+            run: a => {
+                const n = Math.min(Math.max(Math.round(+a.days || 7), 1), 90), daily = [];
+                let focus = 0, spend = 0, work = 0, done = 0;
+                for (let i = n - 1; i >= 0; i--) {
+                    const d = new Date(); d.setDate(d.getDate() - i); const k = dkey(d), f = (db.days[k] || {}).focus || 0;
+                    focus += f; spend += dayMoney(k); work += dayWork(k).reduce((s, w) => s + w.min, 0); done += dayTodos(k).length;
+                    daily.push(`${k.slice(5)} ${f}分`);
+                }
+                const wrong = (db.wrong || []).filter(q => !q.mastered).length;
+                return { 期間: `最近 ${n} 天`, 總專注分鐘: focus, 平均每天專注分鐘: Math.round(focus / n), 每日專注: daily.join('、'), 完成待辦: done, 總支出元: spend, 運動分鐘: work, 錯題本待複習: wrong, 說明: '數字由程式計算，請照實引用' };
+            }
+        },
+        {
+            def: {
+                name: 'add_expense', description: '幫使用者記一筆支出。只有使用者明確說花了多少錢、要記帳時才使用。',
+                parameters: {
+                    type: 'object', properties: {
+                        amount: { type: 'number', description: '金額（新台幣，整數）' },
+                        cat: { type: 'string', enum: ['餐飲', '交通', '學習', '娛樂', '其他'], description: '分類' },
+                        note: { type: 'string', description: '備註，例如「午餐」' },
+                        date: { type: 'string', description: '日期 YYYY-MM-DD，沒說就是今天' }
+                    }, required: ['amount', 'cat']
+                }
+            },
+            run: a => {
+                const amount = Math.round(+a.amount), cats = [...$('#eCat').options].map(o => o.value);
+                const date = a.date ? String(a.date) : dkey(new Date()), cat = cats.includes(a.cat) ? a.cat : '其他';
+                if (!(amount > 0) || amount > 1e7) return { error: `金額不合理：${a.amount}` };
+                if (!validDate(date)) return { error: `日期格式不對：${date}` };
+                const e = { id: Date.now(), date, amount, cat, note: String(a.note || '').trim().slice(0, 50) };
+                db.expenses.push(e); save(); refresh();
+                return { ok: true, 已記帳: { 日期: date, 金額: amount, 分類: cat, 備註: e.note || '無' }, 本月支出合計: db.expenses.filter(x => x.date.startsWith(date.slice(0, 7))).reduce((s, x) => s + x.amount, 0) };
+            }
+        }
+    ];
+}

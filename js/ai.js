@@ -41,9 +41,14 @@ window.addMsg = addMsg;
 
 // ---- 聊天：呼叫 callLLM，並把天氣／匯率工具交給模型自己決定要不要用 ----
 function chatSystem() {
+    const now = new Date();
     return rolePrompt() + '\n\n' + stateLine()
-        + `\n你可以使用工具查詢天氣與匯率。只有使用者問到天氣、匯率或換算時才呼叫，查到的數字照實轉述，不要自己編造。使用者沒說城市時，預設是「${db.settings.city}」。`;
+        + `\n今天是 ${dkey(now)}（週${'日一二三四五六'[now.getDay()]}）。`
+        + `\n你可以使用工具：查天氣、查匯率；查詢／新增／完成使用者的待辦；查詢使用者最近的學習統計；幫使用者記帳。`
+        + `規則：1) 只在使用者的問題需要時才呼叫，查到的數字照實轉述，不要自己編造。2) 新增、完成、記帳這類會改資料的工具，只有使用者明確要求時才用；資訊不足（例如沒說金額）就先問，不要猜。3) 做完要用一句話告訴使用者你實際做了什麼。`
+        + `使用者沒說城市時，預設是「${db.settings.city}」。`;
 }
+const TOOL_LABEL = { get_weather: '查詢天氣', get_exchange_rate: '查詢匯率', add_todo: '新增待辦', list_todos: '查看待辦', complete_todo: '完成待辦', get_study_summary: '查詢學習統計', add_expense: '記帳' };
 // ---- 工具備援 ----
 // function calling 要靠模型自己決定呼叫（有些模型／帳號會不呼叫，或直接拒絕 tools 參數）。
 // 所以模型沒用工具、但問題明顯是天氣或匯率時，由程式依關鍵字代為查詢，再把結果交給模型轉述。
@@ -80,9 +85,9 @@ async function ask(text) {
     try {
         let r = await callLLM({
             system: chatSystem(), messages: history.slice(-20), temperature: 0.8, tools: TOOLS,
-            onTool: name => { holder.textContent = name === 'get_weather' ? '🔧 正在查詢天氣…' : '🔧 正在查詢匯率…'; }
+            onTool: name => { holder.textContent = `🔧 正在${TOOL_LABEL[name] || name}…`; }
         });
-        let note = r.used.length ? '使用工具：' + [...new Set(r.used)].join('、') : '';
+        let note = r.used.length ? '使用工具：' + [...new Set(r.used)].map(n => TOOL_LABEL[n] || n).join('、') : '';
         if (!r.used.length && (WEATHER_RE.test(text) || FX_RE.test(text) || /多少/.test(text))) { // 模型沒用工具 → 程式代查
             const m = await manualTools(text);
             if (m.used.length) {

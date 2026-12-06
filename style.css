@@ -114,6 +114,93 @@ textarea {
   box-shadow: inset 3px 0 0 var(--warm)
 }
 
+/* 側邊欄項目：圖示 + 文字 + 拖曳把手（把手只在編輯模式出現） */
+.side nav button {
+  display: flex;
+  align-items: center;
+  gap: .55rem
+}
+
+.side nav button:not(.on):hover {
+  background: #263341;
+  color: #fff
+}
+
+.side nav .ico {
+  width: 1.3em;
+  text-align: center;
+  flex: none
+}
+
+.side nav .lbl {
+  flex: 1
+}
+
+.side nav .grip {
+  display: none;
+  cursor: grab;
+  touch-action: none;
+  padding: 0 .2rem;
+  color: #93a1ae;
+  font-size: 1.05rem;
+  line-height: 1
+}
+
+.side nav.editing button {
+  outline: 1px dashed #3a4756;
+  outline-offset: -1px
+}
+
+.side nav.editing .grip {
+  display: inline
+}
+
+.side nav.editing button.off {
+  opacity: .4
+}
+
+.side nav.editing button.off .lbl {
+  text-decoration: line-through
+}
+
+.side nav button.dragging {
+  background: #34475b;
+  color: #fff;
+  outline: 2px solid var(--warm);
+  cursor: grabbing
+}
+
+.side nav button.dragging .grip {
+  cursor: grabbing
+}
+
+.navtools {
+  display: flex;
+  gap: .4rem;
+  margin: -.75rem .5rem 0
+}
+
+.side .navtools button {
+  flex: 1;
+  background: none;
+  border: 1px solid #3a4756;
+  color: #93a1ae;
+  font-size: .8rem;
+  padding: .3rem .4rem
+}
+
+.side .navtools button:hover {
+  border-color: var(--warm);
+  color: #fff
+}
+
+.navhint {
+  margin: -.75rem .5rem 0;
+  font-size: .75rem;
+  line-height: 1.5;
+  color: #93a1ae
+}
+
 .status {
   margin: auto .5rem 0;
   font-size: .8rem;
@@ -301,6 +388,15 @@ dialog h3 {
   .side nav {
     flex-direction: row;
     flex-wrap: wrap
+  }
+
+  .navtools,
+  .navhint {
+    margin: 0
+  }
+
+  .side .navtools button {
+    white-space: nowrap
   }
 
   .status {

@@ -28,6 +28,15 @@ $('#fab').onclick = () => {
     openPanel();
 };
 $('#closeChat').onclick = () => { $('#chat').hidden = true; };
+// 放大／縮小 AI 面板（截圖、看長回答比較方便）；記住上次的選擇
+function setBigChat(on) {
+    $('#chat').classList.toggle('big', on);
+    $('#bigChat').textContent = on ? '⤡' : '⤢';
+    $('#bigChat').setAttribute('aria-label', on ? '縮小面板' : '放大面板');
+    try { localStorage.setItem('studyhub.chatBig', on ? '1' : ''); } catch { }
+}
+$('#bigChat').onclick = () => setBigChat(!$('#chat').classList.contains('big'));
+try { setBigChat(localStorage.getItem('studyhub.chatBig') === '1'); } catch { }
 $('#clr').onclick = () => { // 清空目前分頁的對話
     if (tab === 'chat') { history = []; $('#msgs').innerHTML = ''; } else if (typeof clearQA === 'function') clearQA();
 };

@@ -509,6 +509,13 @@ select {
   display: none
 }
 
+/* 放大的 AI 面板：按標題列的 ⤢ 切換 */
+#chat.big {
+  width: min(960px, 94vw);
+  height: min(900px, 88vh);
+  bottom: 1.5rem
+}
+
 #chat>header {
   display: flex;
   gap: .4rem;
@@ -517,7 +524,8 @@ select {
 }
 
 #roleSel {
-  flex: 1;
+  flex: none; /* 在直向排列的面板裡不要被拉高 */
+  margin: .5rem .5rem 0;
   min-width: 0
 }
 
@@ -700,6 +708,12 @@ dialog label.chk {
 #chat>header .tabs button {
   background: none;
   border-color: transparent
+}
+
+/* 標題列按鈕不換行、緊湊一點，窄的面板也放得下 */
+#chat>header button {
+  white-space: nowrap;
+  padding: .35rem .6rem
 }
 
 #chat>header .tabs button.on {
